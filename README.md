@@ -24,6 +24,9 @@ hardware buttons:
 
 - Long press the up button to change the **baud rate**. The default baud rate
   is 9600, but 4800, 19200, 38400, 57600, and 115200 baud are also supported.
+- Long press the left button to change the **UART pins** between GPIO pins
+  13/14 (USART, the default) and 15/16 (LPUART). Use 15/16 when pins 13/14 are
+  already occupied by another device (see Hardware Setup).
 - Long press the right button to change **speed units** from knots to
   kilometers per hour.
 - Press the OK button to set the **backlight** to always on mode. Press it
@@ -36,6 +39,12 @@ Connect the GPS module to power and the USART using GPIO pins 9 (3.3V), 11
 (GND), 13 (TX), and 14 (RX), as appropriate.
 
 ![wiring](wiring.png)
+
+Alternatively, the module can be wired to the LPUART on GPIO pins 15 (TX) and
+16 (RX) — select it in the app with a long press of the left button (see
+Usage). This is useful when pins 13/14 are already in use by another module
+(for example an ESP32 board). Note that pins 15/16 are shared with the
+external I²C bus, so the two cannot be used at the same time.
 
 See the [tutorial video](https://www.youtube.com/watch?v=5vSGFzEBp-k) from
 Lab401 by [RocketGod](https://github.com/RocketGod-git) for a visual guide to

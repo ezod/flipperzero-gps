@@ -21,7 +21,7 @@ static void render_callback(Canvas* const canvas, void* context) {
     GpsUart* gps_uart = context;
     furi_mutex_acquire(gps_uart->mutex, FuriWaitForever);
 
-    if(!gps_uart->changing_baudrate) {
+    if(!gps_uart->changing_baudrate && !gps_uart->changing_uart) {
         canvas_set_font(canvas, FontPrimary);
         canvas_draw_str_aligned(canvas, 32, 8, AlignCenter, AlignBottom, "Latitude");
         canvas_draw_str_aligned(canvas, 96, 8, AlignCenter, AlignBottom, "Longitude");
@@ -71,13 +71,23 @@ static void render_callback(Canvas* const canvas, void* context) {
             gps_uart->status.time_minutes,
             gps_uart->status.time_seconds);
         canvas_draw_str_aligned(canvas, 96, 62, AlignCenter, AlignBottom, buffer);
-    } else {
+    } else if(gps_uart->changing_baudrate) {
         char buffer[64];
         canvas_set_font(canvas, FontPrimary);
         canvas_draw_str_aligned(canvas, 64, 32, AlignCenter, AlignBottom, "Baudrate set to:");
 
         snprintf(buffer, 64, "%ld baud", gps_uart->baudrate);
         canvas_draw_str_aligned(canvas, 64, 47, AlignCenter, AlignBottom, buffer);
+    } else {
+        canvas_set_font(canvas, FontPrimary);
+        canvas_draw_str_aligned(canvas, 64, 32, AlignCenter, AlignBottom, "UART pins set to:");
+        canvas_draw_str_aligned(
+            canvas,
+            64,
+            47,
+            AlignCenter,
+            AlignBottom,
+            gps_uart_channel_names[current_gps_uart_channel]);
     }
 
     furi_mutex_release(gps_uart->mutex);
@@ -178,6 +188,21 @@ int32_t gps_app(void* p) {
                         furi_mutex_release(gps_uart->mutex);
                         view_port_update(view_port);
                         break;
+                    case InputKeyLeft:
+                        gps_uart_deinit_thread(gps_uart);
+                        const int uart_channel_count =
+                            sizeof(gps_uart_channels) / sizeof(gps_uart_channels[0]);
+                        current_gps_uart_channel++;
+                        if(current_gps_uart_channel >= uart_channel_count) {
+                            current_gps_uart_channel = 0;
+                        }
+                        gps_uart->uart_channel = gps_uart_channels[current_gps_uart_channel];
+
+                        gps_uart_init_thread(gps_uart);
+                        gps_uart->changing_uart = true;
+                        furi_mutex_release(gps_uart->mutex);
+                        view_port_update(view_port);
+                        break;
                     case InputKeyRight:
                         gps_uart->speed_units++;
                         if(gps_uart->speed_units == INVALID) {
@@ -193,12 +218,13 @@ int32_t gps_app(void* p) {
                 }
             }
         }
-        if(!gps_uart->changing_baudrate) {
+        if(!gps_uart->changing_baudrate && !gps_uart->changing_uart) {
             furi_mutex_release(gps_uart->mutex);
             view_port_update(view_port);
         } else {
             furi_delay_ms(1000);
             gps_uart->changing_baudrate = false;
+            gps_uart->changing_uart = false;
         }
     }
 
