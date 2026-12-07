@@ -4,10 +4,20 @@
 #include <notification/notification_messages.h>
 
 #define RX_BUF_SIZE 1024
-#define UART_CH (FuriHalSerialIdUsart)
 
 static const int gps_baudrates[6] = {4800, 9600, 19200, 38400, 57600, 115200};
 static int current_gps_baudrate = 1;
+
+// Selectable UART: pins 13/14 (USART) or 15/16 (LPUART).
+static const FuriHalSerialId gps_uart_channels[2] = {
+    FuriHalSerialIdUsart,
+    FuriHalSerialIdLpuart,
+};
+static const char* const gps_uart_channel_names[2] = {
+    "13,14 (USART)",
+    "15,16 (LPUART)",
+};
+static int current_gps_uart_channel = 0;
 
 typedef struct {
     bool valid;
@@ -35,9 +45,11 @@ typedef struct {
     NotificationApp* notifications;
     uint32_t baudrate;
     bool changing_baudrate;
+    FuriHalSerialId uart_channel;
+    bool changing_uart;
     bool backlight_on;
     SpeedUnit speed_units;
-	
+
     FuriHalSerialHandle* serial_handle;
 
     GpsStatus status;
